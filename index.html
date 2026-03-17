@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alternative Ingredients Quiz - PCHM 101</title>
+    <style>
+        :root {
+            --primary-red: #ab4040; 
+            --hover-red: #c04f4f;
+            --bg-red: #fdf5f5; 
+            --accent-gold: #c5a059;
+            --text-dark: #333;
+            --text-muted: #666;
+            --border-color: #e0c8c8;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f7f3f3;
+            color: var(--text-dark);
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            width: 100%;
+            max-width: 700px;
+            background: #fff;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(171, 64, 64, 0.08);
+            border-top: 6px solid var(--primary-red);
+            box-sizing: border-box; /* Ensures padding doesn't break width on mobile */
+        }
+        h1, h2 {
+            color: var(--primary-red);
+            text-align: center;
+            font-family: 'Georgia', 'Times New Roman', Times, serif;
+            margin-top: 0;
+        }
+        h2 {
+            font-size: 1.2em;
+            color: var(--text-muted);
+            margin-bottom: 30px;
+        }
+        
+        /* Views */
+        .view-section { display: none; animation: fadeIn 0.4s ease-in-out; }
+        .view-section.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Student Info Form */
+        .student-info {
+            background-color: var(--bg-red);
+            padding: 25px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+        .info-group { margin-bottom: 15px; display: flex; flex-direction: column; }
+        .info-group label {
+            font-weight: bold;
+            color: var(--primary-red);
+            margin-bottom: 5px;
+        }
+        .info-group input[type="text"] {
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 16px;
+            outline-color: var(--primary-red);
+        }
+        .static-info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px dashed var(--border-color);
+            font-size: 0.9em;
+            color: var(--text-muted);
+        }
+        .static-info-grid span { font-weight: bold; color: var(--primary-red); }
+
+        /* Quiz Interface */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--bg-red);
+        }
+        .progress-text { font-weight: bold; color: var(--primary-red); }
+        .question-slide { display: none; }
+        .question-slide.active { display: block; animation: fadeIn 0.3s; }
+        .question-text {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            color: var(--text-dark);
+        }
+        .options label {
+            display: block;
+            margin-bottom: 10px;
+            cursor: pointer;
+            padding: 12px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            transition: all 0.2s;
+            background: #fff;
+        }
+        .options label:hover {
+            background-color: var(--bg-red);
+            border-color: var(--primary-red);
+        }
+        .options input[type="radio"] {
+            margin-right: 12px;
+            accent-color: var(--primary-red);
+            transform: scale(1.2);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .btn-primary {
+            background-color: var(--primary-red);
+            color: white;
+            width: 100%;
+            margin-top: 10px;
+        }
+        .btn-primary:hover { background-color: var(--hover-red); }
+        
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            gap: 15px; /* Added gap for mobile stacking */
+        }
+        .btn-secondary { background-color: #e2d1d1; color: var(--text-dark); }
+        .btn-secondary:hover { background-color: #d4c0c0; }
+        .btn-secondary:disabled {
+            background-color: #f0eaea;
+            color: #aaa;
+            cursor: not-allowed;
+        }
+
+        #result-container {
+            display: none;
+            margin-top: 20px;
+            padding: 30px;
+            background-color: #edf7ed;
+            color: #1e4620;
+            border: 1px solid #c8e6c9;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.2em;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        /* --- MOBILE RESPONSIVENESS --- */
+        @media (max-width: 600px) {
+            .container { padding: 20px; }
+            .static-info-grid { grid-template-columns: 1fr; /* Stack the info */ }
+            .nav-buttons {
+                flex-direction: column; /* Stack buttons on mobile */
+            }
+            .nav-buttons .btn {
+                width: 100% !important; /* Make buttons full width */
+                margin-top: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Hospitality Management</h1>
+    <h2>The Shift in the Kitchen: Alternative Ingredients</h2>
+
+    <div id="introView" class="view-section active">
+        <div class="student-info">
+            <div class="info-group">
+                <label for="studentName">Student Name:</label>
+                <input type="text" id="studentName" placeholder="Enter your full name" required>
+            </div>
+            <div class="info-group">
+                <label for="studentSection">Section:</label>
+                <input type="text" id="studentSection" placeholder="e.g., Block 1" required>
+            </div>
+            
+            <div class="static-info-grid">
+                <div><span>Course:</span> BS Hospitality Management</div>
+                <div><span>Subject:</span> PCHM 101</div>
+                <div><span>Instructor:</span> Stephanie O. Valencia</div>
+            </div>
+        </div>
+        <button class="btn btn-primary" onclick="startQuiz()">Start Quiz</button>
+    </div>
+
+    <div id="quizView" class="view-section">
+        <div class="quiz-header">
+            <div class="progress-text" id="progressText">Question 1 of 10</div>
+        </div>
+
+        <form id="quizForm">
+            <div class="question-slide active">
+                <div class="question-text">1. According to the presentation, which of the following is considered a dairy substitute?</div>
+                <div class="options">
+                    <label><input type="radio" name="q1" value="A"> A) Almond flour</label>
+                    <label><input type="radio" name="q1" value="B"> B) Soy butter</label>
+                    <label><input type="radio" name="q1" value="C"> C) Jackfruit</label>
+                    <label><input type="radio" name="q1" value="D"> D) Stevia</label>
+                </div>
+            </div>
+            <div class="question-slide">
+                <div class="question-text">2. What is listed as one of the primary driving forces for the rising demand for alternative ingredients in hospitality?</div>
+                <div class="options">
+                    <label><input type="radio" name="q2" value="A"> A) A decrease in global food allergies</label>
+                    <label><input type="radio" name="q2" value="B"> B) The rise of lifestyle diets like Keto and Veganism</label>
+                    <label><input type="radio" name="q2" value="C"> C) The lowering cost of traditional imported ingredients</label>
+                    <label><input type="radio" name="q2" value="D"> D) A desire for more highly processed foods</label>
+                </div>
+            </div>
+             <div class="question-slide">
+                <div class="question-text">3. In the hospitality industry, what does the concept of the "Veto Vote" refer to?</div>
+                <div class="options">
+                    <label><input type="radio" name="q3" value="A"> A) A chef's ability to refuse to substitute an ingredient.</label>
+                    <label><input type="radio" name="q3" value="B"> B) When catering to one guest's dietary needs secures the reservation for their entire dining party.</label>
+                    <label><input type="radio" name="q3" value="C"> C) A guest returning a dish because they do not like the flavor.</label>
+                    <label><input type="radio" name="q3" value="D"> D) Management deciding to remove an unpopular item from the menu.</label>
+                </div>
+            </div>
+            <div class="question-slide">
+                <div class="question-text">4. How do plant-based alternative ingredients typically affect a restaurant's environmental footprint?</div>
+                <div class="options">
+                    <label><input type="radio" name="q4" value="A"> A) They increase carbon footprints due to heavy processing.</label>
+                    <label><input type="radio" name="q4" value="B"> B) They have no measurable impact on sustainability.</label>
+                    <label><input type="radio" name="q4" value="C"> C) They require more water and land than animal products.</label>
+                    <label><input type="radio" name="q4" value="D"> D) They often require less water and land than animal products.</label>
+                </div>
+            </div>
+            <div class="question-slide">
+                <div class="question-text">5. Which alternative ingredient is specifically mentioned as a way to create a stable, vegan meringue?</div>
+                <div class="options">
+                    <label><input type="radio" name="q5" value="A"> A) Nutritional yeast</label>
+                    <label><input type="radio" name="q5" value="B"> B) Buckwheat flour</label>
+                    <label><input type="radio" name="q5" value="C"> C) Aquafaba (chickpea water)</label>
+                    <label><input type="radio" name="q5" value="D"> D) Xanthan gum</label>
+                </div>
+            </div>
+            <div class="question-slide">
+                <div class="question-text">6. What is a specific sensory challenge associated with gluten-free bread?</div>
+                <div class="options">
+                    <label><input type="radio" name="q6" value="A"> A) It lacks elasticity.</label>
+                    <label><input type="radio" name="q6" value="B"> B) It tends to split when heated.</label>
+                    <label><input type="radio" name="q6" value="C"> C) It has an overly sweet flavor profile.</label>
+                    <label><input type="radio" name="q6" value="D"> D) It lacks an umami taste.</label>
+                </div>
+            </div>
+            <div class="question-slide">
+                <div class="question-text">7. Why is it problematic to simply swap one cup of regular flour for one cup of coconut flour when baking?</div>
+                <div class="options">
+                    <label><input type="radio" name="q7" value="A"> A) Coconut flour lacks the sugar needed for browning.</label>
+                    <label><input type="radio" name="q7" value="B"> B) Coconut flour absorbs too much liquid and will ruin the dish.</label>
+                    <label><input type="radio" name="q7" value="C"> C) Coconut flour requires a much higher baking temperature.</label>
+                    <label><input type="radio" name="q7" value="D"> D) Coconut flour is considered a premium item and costs too much.</label>
+                </div>
+            </div>
+            <div class="question-slide">
+                <div class="question-text">8. How do highly processed alternatives, such as plant-based meats or artisan vegan cheeses, generally compare in price to traditional items?</div>
+                <div class="options">
+                    <label><input type="radio" name="q8" value="A"> A) They are usually heavily subsidized and much cheaper.</label>
+                    <label><input type="radio" name="q8" value="B"> B) They cost exactly the same as traditional items.</label>
+                    <label><input type="radio" name="q8" value="C"> C) They are often more expensive than their traditional counterparts.</label>
+                    <label><input type="radio" name="q8" value="D"> D) They lower overall food cost percentages automatically.</label>
+                </div>
+            </div>
+            <div class="question-slide">
+                <div class="question-text">9. What is a primary reason that many natural alternative ingredients have a shorter shelf life?</div>
+                <div class="options">
+                    <label><input type="radio" name="q9" value="A"> A) They are stored in warmer environments to preserve flavor.</label>
+                    <label><input type="radio" name="q9" value="B"> B) They lack the preservatives found in traditional items.</label>
+                    <label><input type="radio" name="q9" value="C"> C) They are highly processed and break down quickly.</label>
+                    <label><input type="radio" name="q9" value="D"> D) They are constantly exposed to cross-contamination.</label>
+                </div>
+            </div>
+            <div class="question-slide">
+                <div class="question-text">10. What is a critical best practice for Front of House (FOH) staff regarding menus with alternative ingredients?</div>
+                <div class="options">
+                    <label><input type="radio" name="q10" value="A"> A) They must know exactly what ingredients are used to accurately answer guest queries.</label>
+                    <label><input type="radio" name="q10" value="B"> B) They should guess the ingredients if the chef is too busy to ask.</label>
+                    <label><input type="radio" name="q10" value="C"> C) They are responsible for testing the alternative recipes before service.</label>
+                    <label><input type="radio" name="q10" value="D"> D) They should steer guests away from alternative dishes to save money.</label>
+                </div>
+            </div>
+        </form>
+
+        <div class="nav-buttons">
+            <button type="button" class="btn btn-secondary" id="prevBtn" onclick="changeQuestion(-1)" disabled>Previous</button>
+            <button type="button" class="btn btn-primary" id="nextBtn" style="width: auto; margin-top: 0;" onclick="changeQuestion(1)">Next Question</button>
+            <button type="button" class="btn btn-primary" id="submitBtn" style="display: none; width: auto; margin-top: 0; background-color: #2e7d32;" onclick="submitAndScore()">Submit Quiz</button>
+        </div>
+    </div>
+
+    <div id="result-container"></div>
+
+    <footer>
+        &copy; 2026 AppGeroMetrics
+    </footer>
+</div>
+
+<script>
+    // --- APP SCRIPT URL (PASTE YOUR DEPLOYED URL HERE LATER) ---
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwqKZmzDUI9bUVPYiZ6JIGLBsHQgPdOeFPO6ljsl66qLjh_xHgbh-kBg2wS-dNfp6_c9Q/exec"; 
+    // Check if the student has already taken the quiz on this device
+    window.onload = function() {
+        if (localStorage.getItem("pchm101_quiz_completed") === "true") {
+            document.getElementById('introView').classList.remove('active');
+            const resultContainer = document.getElementById("result-container");
+            resultContainer.innerHTML = `<h2 style="color: #ab4040; margin-bottom: 10px;">Quiz Already Submitted</h2>
+                                         <p>You have already taken this test. Submissions are limited to one per student.</p>`;
+            resultContainer.style.display = "block";
+        }
+    };
+    // --- Quiz Logic ---
+    let currentQuestionIndex = 0;
+    const slides = document.querySelectorAll('.question-slide');
+    const totalQuestions = slides.length;
+
+    const correctAnswers = {
+        q1: "B", q2: "B", q3: "B", q4: "D", q5: "C",
+        q6: "A", q7: "B", q8: "C", q9: "B", q10: "A"
+    };
+
+    function startQuiz() {
+        const nameInput = document.getElementById("studentName").value.trim();
+        const sectionInput = document.getElementById("studentSection").value.trim();
+
+        if (!nameInput || !sectionInput) {
+            alert("Please fill in your Name and Section to begin.");
+            return;
+        }
+
+        document.getElementById('introView').classList.remove('active');
+        document.getElementById('quizView').classList.add('active');
+        updateUI();
+    }
+
+    function changeQuestion(direction) {
+        slides[currentQuestionIndex].classList.remove('active');
+        currentQuestionIndex += direction;
+        slides[currentQuestionIndex].classList.add('active');
+        updateUI();
+    }
+
+    function updateUI() {
+        document.getElementById('progressText').innerText = `Question ${currentQuestionIndex + 1} of ${totalQuestions}`;
+        document.getElementById('prevBtn').disabled = (currentQuestionIndex === 0);
+
+        if (currentQuestionIndex === totalQuestions - 1) {
+            document.getElementById('nextBtn').style.display = 'none';
+            document.getElementById('submitBtn').style.display = 'block';
+        } else {
+            document.getElementById('nextBtn').style.display = 'block';
+            document.getElementById('submitBtn').style.display = 'none';
+        }
+    }
+
+    function submitAndScore() {
+        const submitBtn = document.getElementById("submitBtn");
+        submitBtn.innerText = "Submitting...";
+        submitBtn.disabled = true;
+
+        let score = 0;
+        const form = document.getElementById("quizForm");
+
+        for (let q in correctAnswers) {
+            const selectedOption = form.querySelector(`input[name="${q}"]:checked`);
+            if (selectedOption && selectedOption.value === correctAnswers[q]) {
+                score++;
+            }
+        }
+
+        
+        const nameInput = document.getElementById("studentName").value.trim();
+        const sectionInput = document.getElementById("studentSection").value.trim();
+
+        // The exact data we are sending to Apps Script
+        const studentDataPayload = {
+            timestamp: new Date().toLocaleString(),
+            studentName: nameInput,
+            studentSection: sectionInput,
+            course: "BS Hospitality Management",
+            subject: "PCHM 101",
+            instructor: "Stephanie O. Valencia",
+            score: score,
+            total: totalQuestions
+        };
+
+        // Send data to Google Sheet
+        fetch(SCRIPT_URL, {
+            method: "POST",
+            body: JSON.stringify(studentDataPayload)
+        })
+        .then(response => {
+            // Hide Quiz View, Show Results
+            document.getElementById('quizView').classList.remove('active');
+            const resultContainer = document.getElementById("result-container");
+            resultContainer.innerHTML = `<strong>Quiz Completed & Recorded!</strong><br><br>
+                                         <strong>Student:</strong> ${nameInput} <br>
+                                         <strong>Section:</strong> ${sectionInput} <br><br>
+                                         <h2 style="color: #1e4620; margin-top: 10px;">Score: ${score} / ${totalQuestions}</h2>`;
+            resultContainer.style.display = "block";
+        })
+
+        .then(() => {
+            // Save a flag to the browser's memory preventing retakes
+            localStorage.setItem("pchm101_quiz_completed", "true");
+
+            // Hide Quiz View, Show Results
+            document.getElementById('quizView').classList.remove('active');
+            const resultContainer = document.getElementById("result-container");
+            resultContainer.innerHTML = `<strong>Quiz Completed & Recorded!</strong><br><br>
+                                         <strong>Student:</strong> ${nameInput} <br>
+                                         <strong>Section:</strong> ${sectionInput} <br><br>
+                                         <h2 style="color: #1e4620; margin-top: 10px;">Score: ${score} / ${totalQuestions}</h2>`;
+            resultContainer.style.display = "block";
+        })
+        
+        .catch(error => {
+            console.error("Error saving data:", error);
+            alert("There was an error submitting your score. Please inform your instructor.");
+            submitBtn.innerText = "Submit Quiz";
+            submitBtn.disabled = false;
+        });
+    }
+</script>
+
+</body>
+</html>
